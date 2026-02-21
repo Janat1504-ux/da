@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Emhana - PRO Doctor System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --success: #22c55e;
+            --dark: #0f172a;
+            --light: #f8fafc;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--light); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Логин беті */
+        #login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1e293b, #2563eb);
+            display: flex; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .login-card { background: white; padding: 40px; border-radius: 20px; width: 400px; text-align: center; }
+
+        /* Sidebar */
+        .sidebar { width: 280px; background: var(--dark); color: white; display: flex; flex-direction: column; padding: 20px; }
+        .sidebar h2 { color: #38bdf8; margin-bottom: 40px; text-align: center; }
+        .nav-link { padding: 15px; color: #94a3b8; cursor: pointer; border-radius: 10px; transition: 0.3s; margin-bottom: 5px; list-style: none; }
+        .nav-link:hover, .nav-link.active { background: var(--primary); color: white; }
+
+        /* Main Content */
+        .main-container { flex: 1; overflow-y: auto; padding: 30px; position: relative; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        
+        /* Кесте */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 15px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        .avatar { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 10px; }
+
+        /* Пациент профилі */
+        .profile-grid { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+        .profile-img { width: 100%; border-radius: 15px; }
+        .medical-history { background: #fff5f5; padding: 15px; border-radius: 10px; border-left: 5px solid #ef4444; margin-top: 10px; }
+
+        /* Дәрігер кабинеті */
+        .doctor-profile { text-align: center; padding: 20px; }
+        .doctor-avatar { width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--primary); margin-bottom: 15px; }
+
+        input, button { padding: 10px; border-radius: 8px; border: 1px solid #ddd; }
+        button { background: var(--primary); color: white; cursor: pointer; border: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-card">
+            <h1>Smart Emhana</h1>
+            <input type="email" id="logEmail" placeholder="doc@test.kz" style="width:100%; margin-top:10px;">
+            <input type="password" id="logPass" placeholder="123" style="width:100%; margin-top:10px;">
+            <button onclick="login()" style="width: 100%; margin-top: 20px;">Кіру</button>
+        </div>
+    </div>
+
+    <nav class="sidebar">
+        <h2>EMHANA.PRO</h2>
+        <ul style="list-style: none;">
+            <li class="nav-link active" onclick="showPage('home')">🏠 Басты бет</li>
+            <li class="nav-link" onclick="showPage('appointments')">📅 Жазылулар</li>
+            <li class="nav-link" onclick="showPage('doctor-room')">👨‍⚕️ Жеке кабинет</li>
+            <li class="nav-link" onclick="logout()" style="margin-top: 50px; color: #f87171;">🚪 Шығу</li>
+        </ul>
+    </nav>
+
+    <main class="main-container">
+        
+        <div id="home" class="page active">
+            <h1>Жұмыс панелі</h1>
+            <div class="card" style="margin-top:20px;">
+                <canvas id="myChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <div id="appointments" class="page">
+            <h1>Бүгінгі қабылдау кестесі</h1>
+            <div class="card" style="margin-top: 20px;">
+                <table id="patientTable">
+                    <thead>
+                        <tr>
+                            <th>Уақыт</th>
+                            <th>Пациент</th>
+                            <th>Байланыс</th>
+                            <th>Әрекет</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="patient-detail" class="page">
+            <button onclick="showPage('appointments')" style="background: #64748b; margin-bottom: 20px;">← Артқа қайту</button>
+            <div class="card" id="detail-content">
+                </div>
+        </div>
+
+        <div id="doctor-room" class="page">
+            <h1>Дәрігердің жеке кабинеті</h1>
+            <div class="card doctor-profile" style="margin-top:20px;">
+                <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400" class="doctor-avatar">
+                <h2>Доктор: Арман Сапарұлы</h2>
+                <p style="color: var(--secondary);">Жоғары санатты терапевт</p>
+                <hr style="margin: 20px 0; opacity: 0.1;">
+                <div style="text-align: left; max-width: 400px; margin: 0 auto;">
+                    <p><b>Мамандығы:</b> Терапевт-кардиолог</p>
+                    <p><b>Тәжірибесі:</b> 12 жыл</p>
+                    <p><b>Жұмыс кестесі:</b> Дс-Жм, 09:00 - 18:00</p>
+                    <p><b>Бөлім:</b> Жалпы медицина</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // 10 ПАЦИЕНТТІҢ МӘЛІМЕТТЕРІ
+        const patients = [
+            { id: 1, time: "09:00", name: "Әлихан Самат", age: 28, phone: "+7 701 123 45 67", email: "alihan@test.kz", address: "Алматы, Достық 45", current: "Бас ауруы, қызу", history: "2022 жылы созылмалы гастрит", img: "https://i.pravatar.cc/150?u=1" },
+            { id: 2, time: "09:30", name: "Диана Мұрат", age: 24, phone: "+7 702 555 11 22", email: "diana@test.kz", address: "Алматы, Абай 10", current: "Аллергия", history: "Бала кезінде астма болған", img: "https://i.pravatar.cc/150?u=2" },
+            { id: 3, time: "10:00", name: "Серік Ибрагимов", age: 45, phone: "+7 777 333 44 55", email: "serik@test.kz", address: "Нұр-Султан, Сарыарқа 12", current: "Жүрек қағысы", history: "Артериялық гипертензия", img: "https://i.pravatar.cc/150?u=3" },
+            { id: 4, time: "10:30", name: "Аружан Берік", age: 19, phone: "+7 705 666 77 88", email: "aruzhan@test.kz", address: "Шымкент, Төле би 5", current: "Жөтел", history: "ЖРВИ жиі қайталанады", img: "https://i.pravatar.cc/150?u=4" },
+            { id: 5, time: "11:00", name: "Нұрлан Төлеу", age: 37, phone: "+7 747 000 99 88", email: "nurlan@test.kz", address: "Алматы, Гоголь 88", current: "Бел ауруы", history: "Омыртқа жарығы (грыжа)", img: "https://i.pravatar.cc/150?u=5" },
+            { id: 6, time: "11:30", name: "Мадина Асқар", age: 31, phone: "+7 708 111 22 33", email: "madina@test.kz", address: "Ақтау, 12-мөлтекаудан", current: "Көздің қызаруы", history: "Миопия", img: "https://i.pravatar.cc/150?u=6" },
+            { id: 7, time: "14:00", name: "Асхат Ермек", age: 52, phone: "+7 701 444 55 66", email: "askhat@test.kz", address: "Өскемен, Абай 3", current: "Қант мөлшері", history: "2-типті қант диабеті", img: "https://i.pravatar.cc/150?u=7" },
+            { id: 8, time: "14:30", name: "Гүлнұр Саматқызы", age: 29, phone: "+7 702 888 77 66", email: "gulnur@test.kz", address: "Атырау, мөлтекаудан 4", current: "Ұйқысыздық", history: "Невроз", img: "https://i.pravatar.cc/150?u=8" },
+            { id: 9, time: "15:00", name: "Бауыржан Момыш", age: 60, phone: "+7 777 000 11 22", email: "bauka@test.kz", address: "Тараз, Жамбыл 1", current: "Тізе ауруы", history: "Артрит", img: "https://i.pravatar.cc/150?u=9" },
+            { id: 10, time: "15:30", name: "Айсұлу Хан", age: 22, phone: "+7 747 555 66 77", email: "aisulu@test.kz", address: "Алматы, Сәтбаев 15", current: "Тамақ ауруы", history: "Тонзиллит", img: "https://i.pravatar.cc/150?u=10" }
+        ];
+
+        function login() {
+            if(document.getElementById('logEmail').value === 'doc@test.kz' && document.getElementById('logPass').value === '123') {
+                document.getElementById('login-overlay').style.display = 'none';
+                initChart();
+                renderPatients();
+            } else { alert('doc@test.kz / 123'); }
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        }
+
+        function renderPatients() {
+            const tbody = document.querySelector('#patientTable tbody');
+            tbody.innerHTML = patients.map(p => `
+                <tr>
+                    <td><b>${p.time}</b></td>
+                    <td><img src="${p.img}" class="avatar">${p.name}</td>
+                    <td>${p.phone}</td>
+                    <td><button onclick="viewPatient(${p.id})">Ашу</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function viewPatient(id) {
+            const p = patients.find(item => item.id === id);
+            const content = document.getElementById('detail-content');
+            content.innerHTML = `
+                <div class="profile-grid">
+                    <img src="${p.img}" class="profile-img">
+                    <div>
+                        <h2>${p.name}</h2>
+                        <p><b>Жасы:</b> ${p.age}</p>
+                        <p><b>Тел:</b> ${p.phone}</p>
+                        <p><b>Email:</b> ${p.email}</p>
+                        <p><b>Мекен-жайы:</b> ${p.address}</p>
+                    </div>
+                </div>
+                <div class="medical-history">
+                    <h3>⚠️ Ағымдағы жағдайы</h3>
+                    <p>${p.current}</p>
+                </div>
+                <div style="margin-top:20px; padding:15px; background:#f8fafc; border-radius:10px;">
+                    <h3>📜 Ауру тарихы (Анамнез)</h3>
+                    <p>${p.history}</p>
+                </div>
+            `;
+            showPage('patient-detail');
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Дс', 'Сс', 'Ср', 'Бс', 'Жм'],
+                    datasets: [{ label: 'Пациенттер саны', data: [10, 15, 8, 12, 10], borderColor: '#2563eb', tension: 0.4 }]
+                }
+            });
+        }
+
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>
